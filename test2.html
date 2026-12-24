@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queenscent screen test 2</title>
+<style>
+  body { margin: 0; padding: 16px; background: #11160D; color: #f2ebdd; font: 18px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font-size: 16px; margin-top: 4px; max-width: 300px; }
+  canvas { display: block; width: 300px; height: 225px; border: 2px solid #ffd36b; }
+</style>
+</head>
+<body>
+<h1>Queenscent screen test 2</h1>
+<p>Each box should show green grass with a dark corner. Photo the whole page for Claude.</p>
+<div class="row" id="tests"></div>
+<script>
+// Rebuilds the game's lawn picture one ingredient at a time (192 x 144 cells,
+// 8 px each), to find the step the fridge's graphics chip cannot draw.
+var COLS = 192, ROWS = 144, PX = 8, W = COLS * PX, H = ROWS * PX;
+var seed = 4242;
+function rand() { return (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+function base(ctx, smoothHigh) {
+  var small = document.createElement('canvas');
+  small.width = COLS; small.height = ROWS;
+  var s = small.getContext('2d');
+  var img = s.createImageData(COLS, ROWS);
+  for (var i = 0; i < COLS * ROWS; i++) {
+    var k = 0.92 + rand() * 0.14;
+    img.data[i * 4] = 92 * k; img.data[i * 4 + 1] = 134 * k; img.data[i * 4 + 2] = 52 * k; img.data[i * 4 + 3] = 255;
+  }
+  s.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  if (smoothHigh) ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, W, H);
+}
+function blades(ctx, chunk) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(150,188,96,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  var n = 0;
+  for (var i = 0; i < COLS * ROWS * 3; i++) {
+    var c = (i / 3) | 0;
+    var x = ((c % COLS) + rand()) * PX, y = (((c / COLS) | 0) + rand()) * PX;
+    ctx.moveTo(x, y); ctx.lineTo(x + (rand() - 0.5) * 3, y - 2.5 - rand() * 4);
+    if (chunk && ++n % chunk === 0) { ctx.stroke(); ctx.beginPath(); }
+  }
+  ctx.stroke();
+}
+function dots(ctx, chunk) {
+  ctx.fillStyle = 'rgba(186,222,136,0.85)';
+  ctx.beginPath();
+  var n = 0;
+  for (var i = 0; i < 20000; i++) {
+    var x = rand() * W, y = rand() * H;
+    ctx.moveTo(x + 2, y); ctx.arc(x, y, 2, 0, Math.PI * 2);
+    if (chunk && ++n % chunk === 0) { ctx.fill(); ctx.beginPath(); }
+  }
+  ctx.fill();
+}
+function fogOn(view) {
+  var f = document.createElement('canvas');
+  f.width = COLS; f.height = ROWS;
+  var fc = f.getContext('2d');
+  var img = fc.createImageData(COLS, ROWS);
+  for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+    var o = (r * COLS + c) * 4;
+    img.data[o] = 14; img.data[o + 1] = 19; img.data[o + 2] = 12;
+    img.data[o + 3] = (c < COLS / 2 && r < ROWS / 2) ? 214 : 0;
+  }
+  fc.putImageData(img, 0, 0, 0, 0, COLS, ROWS);
+  view.drawImage(f, 0, 0, 600, 450);
+}
+function test(label, build) {
+  var fig = document.createElement('figure');
+  var c = document.createElement('canvas');
+  c.width = 600; c.height = 450;
+  var cap = document.createElement('figcaption');
+  fig.appendChild(c); fig.appendChild(cap);
+  document.getElementById('tests').appendChild(fig);
+  var t = performance.now();
+  try {
+    var lawn = document.createElement('canvas');
+    lawn.width = W; lawn.height = H;
+    var lc = lawn.getContext('2d');
+    build(lc);
+    var v = c.getContext('2d');
+    v.fillStyle = '#300'; v.fillRect(0, 0, 600, 450);
+    v.imageSmoothingEnabled = true; v.imageSmoothingQuality = 'low';
+    v.drawImage(lawn, 0, 0, W, H, 0, 0, 600, 450);
+    fogOn(v);
+    cap.textContent = label + ' (' + Math.round(performance.now() - t) + ' ms)';
+  } catch (e) { cap.textContent = label + ' ERROR ' + e.message; }
+}
+test('1 base only', function (c) { base(c, true); });
+test('2 base, no high smoothing', function (c) { base(c, false); });
+test('3 base + blades in one path', function (c) { base(c, true); blades(c, 0); });
+test('4 base + blades in chunks', function (c) { base(c, true); blades(c, 500); });
+test('5 base + dots in one path', function (c) { base(c, true); dots(c, 0); });
+test('6 base + dots in chunks', function (c) { base(c, true); dots(c, 300); });
+</script>
+</body>
+</html>
