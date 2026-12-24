@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queenscent screen test</title>
+<style>
+  body { margin: 0; padding: 16px; background: #11160D; color: #f2ebdd; font: 18px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #000; padding: 10px; font-size: 15px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font-size: 16px; margin-top: 4px; }
+  canvas { display: block; width: 300px; height: 225px; border: 2px solid #ffd36b; }
+</style>
+</head>
+<body>
+<h1>Queenscent screen test</h1>
+<p>Take one photo of this whole page and send it to Claude.</p>
+<pre id="info">checking...</pre>
+<div class="row" id="tests"></div>
+<script>
+var info = [];
+function add(k, v) { info.push(k + ': ' + v); }
+add('Browser', navigator.userAgent);
+add('Screen', screen.width + ' x ' + screen.height + ', window ' + innerWidth + ' x ' + innerHeight + ', pixel ratio ' + devicePixelRatio);
+try {
+  var gl = document.createElement('canvas').getContext('webgl');
+  add('Max texture', gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 'no WebGL');
+  var dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  if (dbg) add('GPU', gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+} catch (e) { add('WebGL error', e.message); }
+
+// Each test builds an offscreen picture the way the game builds its lawn,
+// then draws it scaled into a small box. Green with a grid = it works.
+function test(label, w, h, smooth) {
+  var fig = document.createElement('figure');
+  var c = document.createElement('canvas');
+  c.width = 600; c.height = 450;
+  var cap = document.createElement('figcaption');
+  fig.appendChild(c); fig.appendChild(cap);
+  document.getElementById('tests').appendChild(fig);
+  try {
+    var src = document.createElement('canvas');
+    src.width = w; src.height = h;
+    var s = src.getContext('2d');
+    s.fillStyle = '#5c8634'; s.fillRect(0, 0, w, h);
+    s.strokeStyle = '#ffd36b'; s.lineWidth = Math.max(2, w / 200);
+    for (var x = 0; x <= w; x += w / 8) { s.beginPath(); s.moveTo(x, 0); s.lineTo(x, h); s.stroke(); }
+    for (var y = 0; y <= h; y += h / 6) { s.beginPath(); s.moveTo(0, y); s.lineTo(w, y); s.stroke(); }
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#300'; ctx.fillRect(0, 0, 600, 450);
+    if (smooth) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = smooth; }
+    ctx.drawImage(src, w * 0.1, h * 0.1, w * 0.8, h * 0.8, 0, 0, 600, 450);
+    cap.textContent = label + ' (' + w + ' x ' + h + ')';
+  } catch (e) { cap.textContent = label + ' ERROR ' + e.message; }
+}
+test('A', 1536, 1152, 'low');
+test('B', 768, 576, 'low');
+test('C', 1536, 1152, null);
+test('D', 3072, 2304, 'low');
+document.getElementById('info').textContent = info.join('\n');
+</script>
+</body>
+</html>
