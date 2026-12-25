@@ -8,4 +8,4 @@ and watch the colony forage, dig and grow on its own.
 Works in Safari on iPad, in desktop browsers, and on a Samsung Family Hub
 fridge. This repo holds only the published build (one self-contained
 `index.html`); the source lives in a private repo. Last published from source
-commit `b2d6c6d`.
+commit `56e0f34`.
